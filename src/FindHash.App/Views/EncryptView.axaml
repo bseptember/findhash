@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FindHash.App.ViewModels"
+             xmlns:app="using:FindHash.App"
+             xmlns:enc="using:FindHash.Core.Encryption"
+             x:Class="FindHash.App.Views.EncryptView"
+             x:DataType="vm:EncryptViewModel">
+
+  <StackPanel Spacing="16">
+
+    <!-- Passphrase, shared by both sides -->
+    <Border Classes="card">
+      <Grid ColumnDefinitions="*,300" ColumnSpacing="28">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="Passphrase" />
+          <TextBox Text="{Binding Passphrase}" PasswordChar="•" RevealPassword="{Binding RevealPassphrase}"
+                   PlaceholderText="Four or more random words beat any short password"
+                   AutomationProperties.Name="Passphrase">
+            <TextBox.InnerLeftContent>
+              <PathIcon Data="{x:Static app:Icons.Key}" Width="15" Height="15" Margin="12,0,0,0"
+                        Foreground="{DynamicResource TextTertiaryBrush}" />
+            </TextBox.InnerLeftContent>
+            <TextBox.InnerRightContent>
+              <ToggleButton Classes="icon" IsChecked="{Binding RevealPassphrase}" ToolTip.Tip="Show or hide">
+                <PathIcon Data="{x:Static app:Icons.Eye}" />
+              </ToggleButton>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <TextBlock Classes="faint" TextWrapping="Wrap"
+                     Text="Used to encrypt and to decrypt. It is never stored: lose it and the data is gone." />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="9" Margin="0,2,0,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{Binding Strength.Label}" />
+            <TextBlock Grid.Column="1" Classes="faint mono" Text="{Binding StrengthBits}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Segments}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="5" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StrengthSegment">
+                <Border Classes="segment" Classes.on="{Binding IsOn}" Classes.weak="{Binding IsWeak}"
+                        Classes.fair="{Binding IsFair}" Classes.strong="{Binding IsStrong}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding Strength.Advice}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+
+      <!-- Encrypt -->
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border Classes="tile">
+              <PathIcon Data="{x:Static app:Icons.Lock}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h2" Text="Encrypt" VerticalAlignment="Center" />
+            <ListBox Grid.Column="2" Classes="segmented" SelectionMode="AlwaysSelected"
+                     SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="What to encrypt">
+              <ListBoxItem Content="My details" />
+              <ListBoxItem Content="A message" />
+            </ListBox>
+          </Grid>
+
+          <Border Classes="inset" IsVisible="{Binding EncryptDetails}" MinHeight="98">
+            <Panel>
+              <ItemsControl ItemsSource="{Binding DetailPreview}" IsVisible="{Binding HasDetails}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="7" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="enc:RecordField">
+                    <Grid ColumnDefinitions="76,*" ColumnSpacing="10">
+                      <TextBlock Classes="faint" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" TextTrimming="CharacterEllipsis"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"
+                         IsVisible="{Binding !HasDetails}"
+                         Text="Nothing here yet. Fill in your details on the Hash page and they appear here." />
+            </Panel>
+          </Border>
+
+          <TextBox IsVisible="{Binding EncryptText}" Text="{Binding CustomText}" AcceptsReturn="True"
+                   TextWrapping="Wrap" MinHeight="98" PlaceholderText="Type the message to encrypt"
+                   AutomationProperties.Name="Message" />
+
+          <Button Classes="primary" Command="{Binding EncryptCommand}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <PathIcon Data="{x:Static app:Icons.Lock}" />
+              <TextBlock Text="Encrypt" />
+            </StackPanel>
+          </Button>
+          <TextBlock Classes="error" Text="{Binding EncryptError}" TextWrapping="Wrap"
+                     IsVisible="{Binding EncryptError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+          <Border Classes="token" IsVisible="{Binding HasLastEntry}">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="label" Text="Your token" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="icon" Command="{Binding CopyLastTokenCommand}" ToolTip.Tip="Copy token">
+                  <PathIcon Data="{Binding TokenCopy.Icon}" />
+                </Button>
+              </Grid>
+              <SelectableTextBlock Classes="digest" FontSize="12" LineHeight="18" TextWrapping="Wrap"
+                                   Text="{Binding LastEntry.Token}" Margin="0,0,6,0" />
+              <TextBlock Classes="faint" TextWrapping="Wrap" Margin="0,4,0,0"
+                         Text="AES-256-GCM · PBKDF2-SHA256 × 600,000 · fresh random salt and nonce" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Decrypt -->
+      <Border Grid.Column="1" Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinHeight="36">
+            <Border Classes="tile">
+              <PathIcon Data="{x:Static app:Icons.LockOpen}" />
+            </Border>
+            <TextBlock Grid.Column="1" Classes="h2" Text="Decrypt" VerticalAlignment="Center" />
+          </Grid>
+
+          <TextBox Classes="mono" Text="{Binding TokenInput}" AcceptsReturn="True" TextWrapping="Wrap"
+                   MinHeight="98" MaxHeight="180" FontSize="12"
+                   PlaceholderText="Paste a token that starts with fh1."
+                   AutomationProperties.Name="Token" />
+
+          <Button Classes="primary" Command="{Binding DecryptCommand}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <PathIcon Data="{x:Static app:Icons.LockOpen}" />
+              <TextBlock Text="Decrypt" />
+            </StackPanel>
+          </Button>
+
+          <Border Classes="banner" Classes.success="{Binding IsSuccess}" Classes.danger="{Binding IsFailure}"
+                  IsVisible="{Binding HasOutcome}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <PathIcon Classes="status" Data="{Binding OutcomeIcon}" Width="20" Height="20" />
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="title" Text="{Binding OutcomeTitle}" FontSize="14" />
+                <TextBlock Classes="muted" Text="{Binding OutcomeDetail}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Classes="inset" IsVisible="{Binding HasDecryptedFields}">
+            <StackPanel Spacing="12">
+              <ItemsControl ItemsSource="{Binding DecryptedFields}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="7" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="enc:RecordField">
+                    <Grid ColumnDefinitions="76,*" ColumnSpacing="10">
+                      <TextBlock Classes="faint" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="ghost" Command="{Binding RestoreDetailsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{x:Static app:Icons.Hash}" />
+                  <TextBlock Text="Load into the Hash page" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="inset" IsVisible="{Binding DecryptedText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <SelectableTextBlock Text="{Binding DecryptedText}" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- This session's tokens -->
+    <Border Classes="card" IsVisible="{Binding HasHistory}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <Border Classes="tile muted">
+            <PathIcon Data="{x:Static app:Icons.History}" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="h2" Text="Tokens from this session" />
+            <TextBlock Classes="faint" Text="Kept in memory only. Try the tamper test: one flipped bit and decryption refuses." />
+          </StackPanel>
+        </Grid>
+        <ItemsControl ItemsSource="{Binding History}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:VaultEntryViewModel">
+              <Border Classes="row">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <Border Classes="pill accent" VerticalAlignment="Center">
+                    <TextBlock Classes="mono" Text="{Binding Label}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Summary}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Classes="faint mono" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Classes="faint mono" Text="{Binding Created}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Classes="icon" Command="{Binding CopyTokenCommand}" ToolTip.Tip="Copy token">
+                      <PathIcon Data="{Binding Copy.Icon}" />
+                    </Button>
+                    <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="Decrypt this token">
+                      <PathIcon Data="{x:Static app:Icons.LockOpen}" />
+                    </Button>
+                    <Button Classes="ghost" Command="{Binding TamperCommand}" Padding="10,5" Margin="4,0,0,0"
+                            ToolTip.Tip="Flip one bit of the ciphertext, then try to decrypt it">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <PathIcon Data="{x:Static app:Icons.Flask}" Width="14" Height="14" />
+                        <TextBlock Text="Tamper test" FontSize="12" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

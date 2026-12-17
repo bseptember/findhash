@@ -1,0 +1,41 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FindHash.App.ViewModels"
+             xmlns:views="using:FindHash.App.Views"
+             x:Class="FindHash.App.App"
+             Name="FindHash"
+             RequestedThemeVariant="Dark">
+
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:HashTextViewModel">
+      <views:HashTextView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:FileHashViewModel">
+      <views:FileHashView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:EncryptViewModel">
+      <views:EncryptView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:IdentifyViewModel">
+      <views:IdentifyView />
+    </DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FindHash/Styles/Palette.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#6D4AFF" RegionColor="#F5F6FA" ErrorText="#DC2626" />
+        <ColorPaletteResources x:Key="Dark" Accent="#7C5CFF" RegionColor="#0B0D12" ErrorText="#F87171" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://FindHash/Styles/Controls.axaml" />
+  </Application.Styles>
+</Application>
