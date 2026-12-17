@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>FindHash: hash, verify, identify and encrypt, offline</title>
+  <meta name="description" content="A desktop app and a native command-line tool for Windows, macOS and Linux. Hash personal data and see how guessable it is, verify downloads, identify hash formats, and encrypt with AES-256-GCM.">
+  <meta name="theme-color" content="#0b0b14">
+  <meta property="og:title" content="FindHash">
+  <meta property="og:description" content="Hash, verify, identify and encrypt. Offline, on Windows, macOS and Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bseptember.github.io/findhash/">
+  <meta property="og:image" content="https://bseptember.github.io/findhash/screenshots/hash.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icon-512.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="FindHash home">
+        <img src="images/icon.svg" width="28" height="28" alt="">
+        <span>FindHash</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#try">Try it</a>
+        <a href="#tools">Tools</a>
+        <a href="#cli">Command line</a>
+        <a href="#download">Download</a>
+        <a class="gh" href="https://github.com/bseptember/findhash">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-inner">
+        <p class="eyebrow">Open source · MIT · .NET 10</p>
+        <h1>Hash, verify, identify<br>and <span class="grad">encrypt</span>.</h1>
+        <p class="lede">A desktop app and a native command-line tool for Windows, macOS and Linux.
+          Everything runs on your machine: nothing you type ever leaves it.</p>
+        <div class="cta">
+          <a class="btn primary" href="#download">Download FindHash</a>
+          <a class="btn ghost" href="#try">Try it in your browser</a>
+        </div>
+        <ul class="facts" aria-label="Highlights">
+          <li><strong>11</strong> algorithms in one read</li>
+          <li><strong>AES-256-GCM</strong> authenticated encryption</li>
+          <li><strong>150+</strong> tests on 3 operating systems</li>
+        </ul>
+      </div>
+      <div class="wrap shot-frame">
+        <picture>
+          <source srcset="screenshots/hash-light.png" media="(prefers-color-scheme: light)">
+          <img src="screenshots/hash.png" width="1240" height="999"
+               alt="The FindHash Hash page: a name, an email address and a phone number, their SHA-256 digests, and a warning under each that explains how easily it can be guessed back">
+        </picture>
+      </div>
+    </section>
+
+    <section id="try" class="band">
+      <div class="wrap">
+        <h2>Try it right here</h2>
+        <p class="sub">These demos use your browser's built-in Web Crypto. Nothing is uploaded:
+          this page has no server and no analytics, and its security policy only lets it talk to GitHub to look up the latest release.</p>
+
+        <div class="demo" data-tabs>
+          <div class="tabs" role="tablist" aria-label="Demos">
+            <button role="tab" id="tab-hash" aria-controls="panel-hash" aria-selected="true">Hash</button>
+            <button role="tab" id="tab-encrypt" aria-controls="panel-encrypt" aria-selected="false" tabindex="-1">Encrypt</button>
+            <button role="tab" id="tab-decrypt" aria-controls="panel-decrypt" aria-selected="false" tabindex="-1">Decrypt</button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-hash" aria-labelledby="tab-hash">
+            <label for="hash-input">Something personal: a name, an email address, a phone number</label>
+            <input id="hash-input" type="text" autocomplete="off" spellcheck="false" value="0821234567">
+            <div class="row">
+              <label class="check"><input type="checkbox" id="hmac-on"> Secret key (HMAC)</label>
+              <input id="hmac-key" type="text" autocomplete="off" spellcheck="false" placeholder="key" value="pepper" disabled aria-label="HMAC key">
+            </div>
+            <dl class="digests" id="digests"></dl>
+            <p class="insight" id="insight" role="status"></p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-encrypt" aria-labelledby="tab-encrypt" hidden>
+            <label for="enc-text">Message</label>
+            <textarea id="enc-text" rows="3" spellcheck="false">meet at noon</textarea>
+            <label for="enc-pass">Passphrase</label>
+            <input id="enc-pass" type="text" autocomplete="off" spellcheck="false" value="correct horse battery staple">
+            <div class="row">
+              <button class="btn primary small" id="enc-go" type="button">Encrypt</button>
+              <span class="muted" id="enc-status" role="status"></span>
+            </div>
+            <div class="token-box" id="enc-out" hidden>
+              <code id="enc-token"></code>
+              <div class="row">
+                <button class="btn ghost small" id="enc-copy" type="button">Copy</button>
+                <button class="btn ghost small" id="enc-tamper" type="button">Tamper test: flip one bit</button>
+                <button class="btn ghost small" id="enc-open" type="button">Open in Decrypt</button>
+              </div>
+              <p class="verdict" id="tamper-result" role="status"></p>
+            </div>
+            <p class="muted small">The token format is the one the app and <code>findhash decrypt</code> use:
+              PBKDF2-HMAC-SHA256 with 600,000 iterations, then AES-256-GCM with the whole header as associated data.</p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-decrypt" aria-labelledby="tab-decrypt" hidden>
+            <label for="dec-token">Token (fh1.…), from this page, the app or the command line</label>
+            <textarea id="dec-token" rows="3" spellcheck="false" placeholder="fh1.AQEACS…"></textarea>
+            <label for="dec-pass">Passphrase</label>
+            <input id="dec-pass" type="text" autocomplete="off" spellcheck="false">
+            <div class="row">
+              <button class="btn primary small" id="dec-go" type="button">Decrypt</button>
+              <span class="muted" id="dec-info"></span>
+            </div>
+            <div class="verdict" id="dec-out" role="status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <h2>Four tools in one window</h2>
+
+        <article class="feature">
+          <div class="copy">
+            <h3>Hash: see why a plain hash does not hide personal data</h3>
+            <p>Digests in SHA-2, SHA-3, SHA-1, MD5, CRC-32 or XXH3, as hex or Base64. Under each value
+              FindHash explains how easily it can be guessed back: a 10-digit phone number has only
+              10 billion possibilities, and one GPU tries them all in under a second. Turn on HMAC and nobody
+              without the key can test guesses.</p>
+          </div>
+          <picture>
+            <source srcset="screenshots/hash-light.png" media="(prefers-color-scheme: light)">
+            <img src="screenshots/hash.png" loading="lazy" width="1240" height="999" alt="The Hash page with SHA-256 digests and guessability warnings">
+          </picture>
+        </article>
+
+        <article class="feature flip">
+          <div class="copy">
+            <h3>Files: checksum and verify downloads</h3>
+            <p>Drop a file anywhere on the window. Every algorithm comes from one streaming read, so a 4 GB ISO
+              is read once. Paste what the publisher printed and FindHash works out the algorithm and format:
+              bare hex or Base64, <code>sha256sum</code> lines and whole <code>SHA256SUMS</code> files, BSD tags,
+              Subresource Integrity, OCI digests, <code>Get-FileHash</code> and <code>CertUtil</code> output.</p>
+          </div>
+          <picture>
+            <source srcset="screenshots/files-light.png" media="(prefers-color-scheme: light)">
+            <img src="screenshots/files.png" loading="lazy" width="1240" height="999" alt="The Files page verifying a zip against a pasted sha256sum line">
+          </picture>
+        </article>
+
+        <article class="feature">
+          <div class="copy">
+            <h3>Identify: name any hash and find the exact recipe</h3>
+            <p>Paste a string and FindHash says what it is: raw digests by length and encoding, password hashes
+              with their parameters (bcrypt, Argon2, yescrypt, sha512crypt, scrypt, Django, ASP.NET Identity, NTLM
+              and more), and look-alikes such as JWTs and UUIDs. Give it the input too and it names the exact recipe,
+              such as <code>SHA-256(text + "\n")</code>, the classic <code>echo</code> bug.</p>
+          </div>
+          <picture>
+            <source srcset="screenshots/identify-light.png" media="(prefers-color-scheme: light)">
+            <img src="screenshots/identify.png" loading="lazy" width="1240" height="999" alt="The Identify page naming the candidates for a pasted hash">
+          </picture>
+        </article>
+
+        <article class="feature flip">
+          <div class="copy">
+            <h3>Encrypt: lock details with a passphrase, and watch tampering get caught</h3>
+            <p>Seal labelled details or a message into a token that opens on any machine. The tamper test flips
+              one random bit in the ciphertext: the authentication tag no longer verifies, so nothing at all is
+              decrypted, and FindHash names the bit it changed.</p>
+          </div>
+          <picture>
+            <source srcset="screenshots/encrypt-light.png" media="(prefers-color-scheme: light)">
+            <img src="screenshots/encrypt.png" loading="lazy" width="1240" height="999" alt="The Encrypt page sealing details into a token and opening it again">
+          </picture>
+        </article>
+      </div>
+    </section>
+
+    <section id="cli" class="band">
+      <div class="wrap two">
+        <div>
+          <h2>A native command line, too</h2>
+          <p>One self-contained <code>findhash</code> binary of about 4 MB, compiled ahead of time: it starts instantly and needs no .NET install.
+            It speaks the same token format as the app, reads stdin, and checks <code>SHA256SUMS</code> files like
+            <code>sha256sum -c</code>.</p>
+          
+        </div>
+        <pre class="term" aria-label="Example terminal session"><code><span class="p">$</span> findhash text hello -a sha256,md5
+SHA-256   2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+MD5       5d41402abc4b2a76b9719d911017c592
+
+<span class="p">$</span> findhash verify release.zip SHA256SUMS
+<span class="ok">✓ OK</span>        release.zip matches its SHA-256 checksum
+
+<span class="p">$</span> findhash identify 5891b5b5…f6be03 -p hello
+<span class="ok">✓ SHA-256(text + "\n")</span>
+<span class="o">    A trailing newline was hashed too. echo adds one: use echo -n or printf '%s'.</span>
+
+<span class="p">$</span> findhash encrypt "meet at noon" &gt; note.fh
+<span class="p">$</span> findhash decrypt note.fh
+<span class="o">Passphrase:</span>
+meet at noon</code></pre>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p class="sub" id="release-summary">Looking up the latest release…</p>
+        <div class="downloads" id="downloads">
+          <div class="dl" data-os="windows"><h3>Windows</h3><p class="muted">x64</p><div class="links"></div></div>
+          <div class="dl" data-os="mac"><h3>macOS</h3><p class="muted">Apple silicon</p><div class="links"></div></div>
+          <div class="dl" data-os="linux"><h3>Linux</h3><p class="muted">x64</p><div class="links"></div></div>
+        </div>
+        <p class="muted small">Every release ships a <code>SHA256SUMS</code> file. Check what you downloaded with
+          <code>findhash check --ignore-missing SHA256SUMS</code>, or in the app's Files page.
+          On macOS the app is not notarized yet: right-click it and choose Open, or run
+          <code>xattr -dr com.apple.quarantine FindHash.app</code>.</p>
+        <p class="muted small">Or build it yourself with the .NET 10 SDK:
+          <code>git clone https://github.com/bseptember/findhash && cd findhash && dotnet run --project src/FindHash.App</code></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>FindHash is free software under the <a href="https://github.com/bseptember/findhash/blob/main/LICENSE.txt">MIT license</a>.</span>
+      <span><a href="https://github.com/bseptember/findhash">Source</a> · <a href="https://github.com/bseptember/findhash/issues">Issues</a> · <a href="https://github.com/bseptember/findhash/releases">Releases</a></span>
+    </div>
+  </footer>
+</body>
+</html>
