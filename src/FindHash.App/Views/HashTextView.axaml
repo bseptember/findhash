@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FindHash.App.ViewModels"
+             xmlns:app="using:FindHash.App"
+             xmlns:controls="using:FindHash.App.Controls"
+             x:Class="FindHash.App.Views.HashTextView"
+             x:DataType="vm:HashTextViewModel">
+
+  <StackPanel Spacing="16">
+
+    <!-- How to hash -->
+    <Border Classes="card">
+      <StackPanel Spacing="16">
+        <WrapPanel ItemSpacing="32" LineSpacing="16">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="Algorithm" />
+            <ComboBox ItemsSource="{Binding Algorithms}" SelectedItem="{Binding SelectedAlgorithm}"
+                      MinWidth="210" AutomationProperties.Name="Algorithm">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:AlgorithmOption">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="78" />
+                    <controls:SecurityBadge Level="{Binding Descriptor.Security}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="Output" />
+            <ListBox Classes="segmented" SelectionMode="AlwaysSelected"
+                     ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}"
+                     AutomationProperties.Name="Output format">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FormatOption">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="Secret key (HMAC)" />
+            <ToggleSwitch IsChecked="{Binding UseHmac}" IsEnabled="{Binding CanUseHmac}"
+                          OnContent="On" OffContent="Off" MinWidth="0" Height="36"
+                          AutomationProperties.Name="Use a secret key" />
+          </StackPanel>
+        </WrapPanel>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding UseHmac}">
+          <TextBox Classes="mono" Text="{Binding HmacKey}" PasswordChar="•" RevealPassword="{Binding RevealKey}"
+                   PlaceholderText="Secret key: anyone without it cannot test guesses"
+                   AutomationProperties.Name="Secret key">
+            <TextBox.InnerRightContent>
+              <ToggleButton Classes="icon" IsChecked="{Binding RevealKey}" ToolTip.Tip="Show or hide the key">
+                <PathIcon Data="{x:Static app:Icons.Eye}" />
+              </ToggleButton>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <Button Grid.Column="1" Classes="ghost" Command="{Binding GenerateKeyCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{x:Static app:Icons.Key}" />
+              <TextBlock Text="Generate key" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{x:Static app:Icons.Info}" Width="14" Height="14"
+                    Foreground="{DynamicResource TextTertiaryBrush}" />
+          <TextBlock Classes="faint" Text="{Binding KeyHint}" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- What to hash -->
+    <ItemsControl ItemsSource="{Binding Fields}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="12" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:FieldViewModel">
+          <Border Classes="card" Padding="18,16">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="150,*,Auto" ColumnSpacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                  <Border Classes="tile">
+                    <PathIcon Data="{Binding Icon}" />
+                  </Border>
+                  <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                </StackPanel>
+                <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="{Binding Placeholder}"
+                         AutomationProperties.Name="{Binding Label}" />
+                <Button Grid.Column="2" Classes="icon" IsVisible="{Binding IsRemovable}"
+                        Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this field">
+                  <PathIcon Data="{x:Static app:Icons.Trash}" />
+                </Button>
+              </Grid>
+
+              <Border Classes="inset" Padding="14,8,6,8" IsVisible="{Binding HasDigest}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <SelectableTextBlock Classes="digest" Text="{Binding Digest}" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="icon" Command="{Binding CopyDigestCommand}"
+                          ToolTip.Tip="Copy" VerticalAlignment="Center">
+                    <PathIcon Data="{Binding Copy.Icon}" />
+                  </Button>
+                </Grid>
+              </Border>
+
+              <Border Classes="banner" Classes.danger="{Binding IsHighExposure}"
+                      Classes.warning="{Binding IsMediumExposure}" Classes.success="{Binding IsLowExposure}"
+                      IsVisible="{Binding HasInsight}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <PathIcon Classes="status" Data="{Binding InsightIcon}" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Classes="title" Text="{Binding InsightTitle}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" Text="{Binding InsightDetail}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Button Classes="ghost" Command="{Binding AddFieldCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{x:Static app:Icons.Plus}" />
+          <TextBlock Text="Add a field" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="2" Classes="primary" Command="{Binding EncryptDetailsCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <PathIcon Data="{x:Static app:Icons.Lock}" />
+          <TextBlock Text="Encrypt these details" />
+          <PathIcon Data="{x:Static app:Icons.ArrowRight}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+  </StackPanel>
+</UserControl>

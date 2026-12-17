@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>findhash</AssemblyName>
+    <RootNamespace>FindHash.Cli</RootNamespace>
+
+    <!-- `dotnet publish -r <rid>` produces a single native binary with instant startup. -->
+    <PublishAot>true</PublishAot>
+    <!-- Keep ICU: passphrase Unicode normalization must match the desktop app exactly. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FindHash.Core\FindHash.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FindHash.Cli.Tests" />
+  </ItemGroup>
+
+</Project>
