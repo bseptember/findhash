@@ -1,0 +1,184 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FindHash.App.ViewModels"
+             xmlns:app="using:FindHash.App"
+             xmlns:controls="using:FindHash.App.Controls"
+             x:Class="FindHash.App.Views.FileHashView"
+             x:DataType="vm:FileHashViewModel">
+
+  <StackPanel Spacing="16">
+
+    <!-- No file yet: a drop target. -->
+    <Panel Height="210" IsVisible="{Binding !HasFile}">
+      <Rectangle Classes="dropzone" Classes.active="{Binding IsDragOver}" />
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <Border Classes="tile large" HorizontalAlignment="Center">
+          <PathIcon Data="{x:Static app:Icons.Upload}" />
+        </Border>
+        <TextBlock Text="Drop a file anywhere in this window" FontSize="16" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Classes="muted" HorizontalAlignment="Center"
+                   Text="Any size: it is streamed in 1 MB chunks, never loaded into memory." />
+        <Button Classes="primary" Command="{Binding BrowseCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{x:Static app:Icons.FolderOpen}" />
+            <TextBlock Text="Browse for a file" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Panel>
+
+    <!-- The file being hashed. -->
+    <Border Classes="card" IsVisible="{Binding HasFile}">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Border Classes="tile large">
+            <PathIcon Data="{x:Static app:Icons.File}" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+            <TextBlock Text="{Binding FileName}" FontSize="16" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Classes="muted" TextTrimming="CharacterEllipsis">
+              <Run Text="{Binding FileSize}" FontWeight="SemiBold" />
+              <Run Text="  ·  " />
+              <Run Text="{Binding FileDirectory}" />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="ghost danger" Command="{Binding CancelCommand}" IsVisible="{Binding IsHashing}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Stop}" />
+                <TextBlock Text="Stop" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding BrowseCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.FolderOpen}" />
+                <TextBlock Text="Another file" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="7">
+          <ProgressBar Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsHashing}" />
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{x:Static app:Icons.Flash}" Width="13" Height="13"
+                      Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Classes="faint mono" Text="{Binding ProgressText}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="banner danger" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <PathIcon Classes="status" Data="{x:Static app:Icons.AlertCircle}" />
+        <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+      </Grid>
+    </Border>
+
+    <!-- Which algorithms -->
+    <Border Classes="card">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="h2" Text="Algorithms" />
+          <TextBlock Grid.Column="1" Classes="faint" VerticalAlignment="Center"
+                     Text="Every selected digest comes from the same single read of the file." />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Algorithms}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="8" LineSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AlgorithmToggleViewModel">
+              <ToggleButton Classes="chip" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Summary}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Classes="dot" Classes.strong="{Binding IsStrong}" Classes.weak="{Binding IsWeak}"
+                           Classes.broken="{Binding IsBroken}" />
+                  <TextBlock Text="{Binding Name}" />
+                </StackPanel>
+              </ToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Digests -->
+    <Border Classes="card" Padding="10" IsVisible="{Binding HasResults}">
+      <ItemsControl ItemsSource="{Binding Results}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DigestRowViewModel">
+            <Border Classes="row" Classes.match="{Binding IsMatch}">
+              <Grid ColumnDefinitions="96,82,*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <controls:SecurityBadge Grid.Column="1" Level="{Binding Result.Algorithm.Security}" />
+                <SelectableTextBlock Grid.Column="2" Classes="digest" Text="{Binding Digest}"
+                                     TextWrapping="Wrap" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                  <Border Classes="pill success" IsVisible="{Binding IsMatch}" Margin="0,0,6,0">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Data="{x:Static app:Icons.Check}" Width="11" Height="11"
+                                Foreground="{DynamicResource SuccessBrush}" />
+                      <TextBlock Text="matches" />
+                    </StackPanel>
+                  </Border>
+                  <Button Classes="icon" Command="{Binding CopyDigestCommand}" ToolTip.Tip="Copy">
+                    <PathIcon Data="{Binding Copy.Icon}" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+
+    <!-- Verification -->
+    <Border Classes="card">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Border Classes="tile">
+            <PathIcon Data="{x:Static app:Icons.ShieldCheck}" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h2" Text="Verify against the published checksum" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Paste a digest, a sha256sum or BSD line, an SRI hash, PowerShell or CertUtil output, or a whole SHA256SUMS file. The algorithm is detected for you." />
+          </StackPanel>
+        </Grid>
+        <TextBox Classes="mono" Text="{Binding ExpectedText}" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="70" MaxHeight="170"
+                 PlaceholderText="e.g. 3b4c5d…e9f0  ubuntu-24.04.1-desktop-amd64.iso"
+                 AutomationProperties.Name="Published checksum">
+          <TextBox.InnerRightContent>
+            <Button Classes="icon" Command="{Binding ClearExpectedCommand}" ToolTip.Tip="Clear"
+                    VerticalAlignment="Top" Margin="0,4,4,0"
+                    IsVisible="{Binding ExpectedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <PathIcon Data="{x:Static app:Icons.Close}" />
+            </Button>
+          </TextBox.InnerRightContent>
+        </TextBox>
+        <Border Classes="banner" Classes.success="{Binding IsMatch}" Classes.danger="{Binding IsMismatch}"
+                Classes.warning="{Binding IsWarning}" IsVisible="{Binding HasVerification}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <PathIcon Classes="status" Data="{Binding VerificationIcon}" Width="20" Height="20" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="title" Text="{Binding VerificationTitle}" FontSize="14" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" Text="{Binding VerificationDetail}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

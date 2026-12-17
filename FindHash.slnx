@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FindHash.App/FindHash.App.csproj" />
+    <Project Path="src/FindHash.Cli/FindHash.Cli.csproj" />
+    <Project Path="src/FindHash.Core/FindHash.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FindHash.App.Tests/FindHash.App.Tests.csproj" />
+    <Project Path="tests/FindHash.Cli.Tests/FindHash.Cli.Tests.csproj" />
+    <Project Path="tests/FindHash.Core.Tests/FindHash.Core.Tests.csproj" />
+  </Folder>
+</Solution>

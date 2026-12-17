@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build FindHash.slnx -c Release
+
+      - name: Test
+        run: dotnet test FindHash.slnx -c Release --no-build
+
+      - name: Render screenshots
+        if: runner.os == 'Linux'
+        env:
+          FINDHASH_SCREENSHOTS: ${{ github.workspace }}/artifacts/screenshots
+        run: dotnet test tests/FindHash.App.Tests -c Release --no-build --filter "FullyQualifiedName~Screenshots"
+
+      - name: Upload screenshots
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: artifacts/screenshots
+
+  native-cli:
+    name: Native AOT CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+      - name: Publish
+        run: dotnet publish src/FindHash.Cli -c Release -o out
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+          actual=$(printf hello | ./out/findhash text | tr -d '\r')
+          test "$actual" = "$expected"
+          ./out/findhash identify "$expected"
+          printf 'abc' > sample.txt
+          ./out/findhash file sample.txt > SHA256SUMS
+          ./out/findhash check SHA256SUMS
+          token=$(printf 'secret' | FINDHASH_PASSPHRASE='correct horse' ./out/findhash encrypt --iterations 100000 | tr -d '\r')
+          test "$(printf '%s' "$token" | FINDHASH_PASSPHRASE='correct horse' ./out/findhash decrypt | tr -d '\r')" = secret
+          ls -l out
+
+  container:
+    name: Container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: docker build -t findhash:ci .
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          test "$(printf hello | docker run --rm -i findhash:ci text)" = 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+          docker run --rm findhash:ci --version
+          docker image ls findhash:ci

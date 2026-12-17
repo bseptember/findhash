@@ -1,0 +1,99 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FindHash.App.ViewModels"
+        xmlns:app="using:FindHash.App"
+        x:Class="FindHash.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="FindHash"
+        Icon="/Assets/findhash.ico"
+        Width="1240" Height="820"
+        MinWidth="960" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}"
+        DragDrop.AllowDrop="True">
+
+  <Panel>
+    <Grid ColumnDefinitions="236,*">
+
+      <!-- Sidebar -->
+      <Border Background="{DynamicResource SidebarBrush}"
+              BorderBrush="{DynamicResource CardBorderBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel Margin="14,22,14,16">
+
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="11" Margin="8,0,0,28">
+            <Image Source="/Assets/findhash-256.png" Width="34" Height="34" />
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="FindHash" FontSize="17" FontWeight="Bold" LetterSpacing="-0.2"
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock Text="hash · verify · encrypt" Classes="faint" FontSize="11" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Bottom" Spacing="14">
+            <Border Classes="inset" Padding="12,11">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <PathIcon Data="{x:Static app:Icons.ShieldLock}" Width="16" Height="16"
+                          VerticalAlignment="Top" Margin="0,1,0,0"
+                          Foreground="{DynamicResource SuccessBrush}" />
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Text="Offline by design" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="faint" TextWrapping="Wrap" LineHeight="16"
+                             Text="Nothing you type or drop leaves this computer. No telemetry, no network." />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,0">
+              <TextBlock Classes="faint mono" Text="{Binding Version}" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleThemeCommand}"
+                      ToolTip.Tip="{Binding ThemeTip}" AutomationProperties.Name="{Binding ThemeTip}">
+                <PathIcon Data="{Binding ThemeIcon}" />
+              </Button>
+            </Grid>
+          </StackPanel>
+
+          <ListBox Classes="nav" ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage}"
+                   AutomationProperties.Name="Pages">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PageViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <PathIcon Data="{Binding Icon}" />
+                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Page -->
+      <ScrollViewer Grid.Column="1" Classes="page" x:Name="PageScroller">
+        <StackPanel Margin="40,34,40,40" MaxWidth="1040" Spacing="24">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h1" Text="{Binding CurrentPage.Title}" />
+            <TextBlock Classes="subtitle" Text="{Binding CurrentPage.Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+          <ContentControl Content="{Binding CurrentPage}" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Shown while a file is dragged over the window: it can be dropped anywhere. -->
+    <Border IsVisible="{Binding Files.IsDragOver}" IsHitTestVisible="False"
+            Background="#B30B0D12" Padding="28">
+      <Panel>
+        <Rectangle Classes="dropzone active" StrokeThickness="2" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+          <Border Classes="tile large" HorizontalAlignment="Center">
+            <PathIcon Data="{x:Static app:Icons.Upload}" />
+          </Border>
+          <TextBlock Text="Drop to checksum" FontSize="20" FontWeight="SemiBold" Foreground="White"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="Hashed locally, in one streaming pass" Foreground="#B8BED0"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+    </Border>
+  </Panel>
+</Window>

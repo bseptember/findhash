@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+out/
+*.nupkg
+
+# Test output
+TestResults/
+coverage*/
+*.trx
+
+# IDEs and editors
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.swp
+*.DotSettings.user
+
+# OS
+.DS_Store
+Thumbs.db
