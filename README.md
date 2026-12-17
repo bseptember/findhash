@@ -8,6 +8,8 @@
 
 A desktop app and a native command-line tool, built on one tested .NET 10 core.
 
+**[Website and live demo](https://bseptember.github.io/findhash/)** · **[Download](https://github.com/bseptember/findhash/releases/latest)** · [Changelog](CHANGELOG.md)
+
 [![CI](https://github.com/bseptember/findhash/actions/workflows/ci.yml/badge.svg)](https://github.com/bseptember/findhash/actions/workflows/ci.yml)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.txt)

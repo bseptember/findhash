@@ -67,6 +67,10 @@ jobs:
           -p:Version="$VERSION" -p:DebugType=none
           -o publish/cli
 
+      - name: Leave out build-only files
+        shell: bash
+        run: rm -f publish/app/*.xml publish/app/*.pdb publish/cli/*.xml publish/cli/*.pdb publish/cli/*.dbg
+
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -143,6 +147,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           pattern: dist-*
@@ -153,7 +159,21 @@ jobs:
         working-directory: dist
         run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
 
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          cat notes.md
+
       - uses: softprops/action-gh-release@v3
         with:
+          name: FindHash ${{ github.ref_name }}
+          body_path: notes.md
           files: dist/*
-          generate_release_notes: true
