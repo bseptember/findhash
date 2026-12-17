@@ -1,0 +1,196 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FindHash.App.ViewModels"
+             xmlns:app="using:FindHash.App"
+             xmlns:sys="using:System"
+             x:Class="FindHash.App.Views.IdentifyView"
+             x:DataType="vm:IdentifyViewModel">
+
+  <StackPanel Spacing="16">
+
+    <Border Classes="card">
+      <StackPanel Spacing="14">
+        <TextBox Classes="mono large" Text="{Binding Input}" TextWrapping="Wrap" AcceptsReturn="False"
+                 PlaceholderText="Paste a digest, a password hash, a JWT, a FindHash token…"
+                 AutomationProperties.Name="Hash to identify">
+          <TextBox.InnerLeftContent>
+            <PathIcon Data="{x:Static app:Icons.Magnify}" Width="17" Height="17" Margin="13,0,0,0"
+                      Foreground="{DynamicResource TextTertiaryBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <TextBlock Classes="faint" Text="Try" VerticalAlignment="Top" Margin="2,7,0,0" />
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Samples}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="6" LineSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SampleViewModel">
+                <Button Classes="chip" Command="{Binding UseCommand}" Content="{Binding Label}"
+                        Padding="11,4" FontSize="12" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Nothing pasted yet: what it knows -->
+    <Border Classes="card" IsVisible="{Binding !HasResult}">
+      <StackPanel Spacing="14">
+        <TextBlock Classes="h2" Text="What FindHash recognizes" />
+        <ItemsControl ItemsSource="{Binding Families}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="2" ColumnSpacing="14" RowSpacing="14" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FamilyViewModel">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Classes="tile muted" VerticalAlignment="Top">
+                  <PathIcon Data="{Binding Icon}" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Classes="muted" Text="{Binding Members}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Verdict -->
+    <Border Classes="card" IsVisible="{Binding HasResult}">
+      <StackPanel Spacing="16">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+          <Border Classes="tile large" Classes.muted="{Binding !IsRecognized}">
+            <PathIcon Data="{x:Static app:Icons.Fingerprint}" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Kind}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Details}" IsVisible="{Binding HasDetails}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="8" LineSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DetailViewModel">
+              <Border Classes="kv">
+                <StackPanel Spacing="1">
+                  <TextBlock Classes="faint" FontSize="11" Text="{Binding Key}" />
+                  <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding Value}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding Candidates}" IsVisible="{Binding IsRecognized}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CandidateViewModel">
+              <Border Classes="row">
+                <Grid ColumnDefinitions="72,*" ColumnSpacing="12">
+                  <Border Classes="pill" Classes.likely="{Binding IsLikely}" Classes.possible="{Binding IsPossible}"
+                          VerticalAlignment="Top" Margin="0,1,0,0">
+                    <TextBlock Text="{Binding LikelihoodText}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Classes="muted" Text="{Binding Description}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button Classes="primary" Command="{Binding OpenInEncryptCommand}" IsVisible="{Binding IsVaultToken}"
+                HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <PathIcon Data="{x:Static app:Icons.LockOpen}" />
+            <TextBlock Text="Decrypt it on the Encrypt page" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Recipe finder -->
+    <Border Classes="card" IsVisible="{Binding CanSearchRecipe}">
+      <StackPanel Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Border Classes="tile">
+            <PathIcon Data="{x:Static app:Icons.Flask}" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h2" Text="Find the exact recipe" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Know what went in? FindHash tries every algorithm of this length with trimming, casing, trailing newlines, UTF-16 and your HMAC key, and tells you exactly how the hash was made." />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10">
+          <TextBox Text="{Binding Plaintext}" PlaceholderText="The input you think was hashed"
+                   AutomationProperties.Name="Candidate input" />
+          <TextBox Grid.Column="1" Classes="mono" Text="{Binding RecipeKey}" PlaceholderText="HMAC key (optional)"
+                   AutomationProperties.Name="HMAC key" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding Recipes}" IsVisible="{Binding HasRecipes}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RecipeViewModel">
+              <Border Classes="banner success">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <PathIcon Classes="status" Data="{x:Static app:Icons.CheckCircle}" Width="20" Height="20" />
+                  <StackPanel Grid.Column="1" Spacing="5">
+                    <SelectableTextBlock Classes="mono" FontSize="15" FontWeight="Medium" Text="{Binding Recipe}"
+                                         Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <ItemsControl ItemsSource="{Binding Hints}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sys:String">
+                          <TextBlock Classes="muted" Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Classes="banner warning" IsVisible="{Binding NoRecipe}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <PathIcon Classes="status" Data="{x:Static app:Icons.HelpCircle}" Width="20" Height="20" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Classes="title" Text="No recipe found" FontSize="14" />
+              <TextBlock Classes="muted" Text="{Binding NoRecipeText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
